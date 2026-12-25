@@ -277,7 +277,7 @@ task('deploy', [
  * To use this feature, add the following to your deployer scripts:
  * ```php
  * after('deploy:shared', 'magento:set_cache_prefix');
- * after('deploy:magento', 'magento:cleanup_cache_prefix');
+ * after('deploy:symlink', 'magento:cleanup_cache_prefix');
  * ```
  **/
 desc('Update cache id_prefix');
@@ -314,19 +314,36 @@ task('magento:set_cache_prefix', function () {
 });
 
 /**
- * After successful deployment, move the tmp_env.php file to env.php ready for next deployment
+ * Once the new release is live, make its env_tmp.php the shared env.php, ready for the next deployment.
+ * Runs on the live release, so files and links are replaced with mv: env.php is never missing.
+ * All releases still linked to env_tmp.php are relinked, to keep rollback working.
  */
 desc('Cleanup cache id_prefix env files');
 task('magento:cleanup_cache_prefix', function () {
-    run('rm {{deploy_path}}/shared/' . ENV_CONFIG_FILE_PATH);
-    run('rm {{release_or_current_path}}/' . ENV_CONFIG_FILE_PATH);
-    run('mv {{deploy_path}}/shared/' . TMP_ENV_CONFIG_FILE_PATH . ' {{deploy_path}}/shared/' . ENV_CONFIG_FILE_PATH);
-    // Symlink shared dir to release dir
-    run('{{bin/symlink}} {{deploy_path}}/shared/' . ENV_CONFIG_FILE_PATH . ' {{release_path}}/' . ENV_CONFIG_FILE_PATH);
+    $env = '{{deploy_path}}/shared/{{magento_dir}}/' . ENV_CONFIG_FILE_PATH;
+    $tmpEnv = '{{deploy_path}}/shared/{{magento_dir}}/' . TMP_ENV_CONFIG_FILE_PATH;
+    $releaseEnvs = '{{deploy_path}}/releases/*/{{magento_dir}}/' . ENV_CONFIG_FILE_PATH;
+
+    run(<<<BASH
+        set -e
+        if [ -f $tmpEnv ]; then
+            cp -p $tmpEnv $env.new
+            mv -f $env.new $env
+            for link in $releaseEnvs; do
+                case "\$(readlink "\$link")" in
+                    */env_tmp.php)
+                        {{bin/symlink}} $env "\$link.new"
+                        mv -f "\$link.new" "\$link"
+                        ;;
+                esac
+            done
+            rm -f $tmpEnv
+        fi
+        BASH);
 });
 
 after('deploy:shared', 'magento:set_cache_prefix');
-after('deploy:magento', 'magento:cleanup_cache_prefix');
+after('deploy:symlink', 'magento:cleanup_cache_prefix');
 
 // Override native deploy:cleanup to prevent SSH blocking
 desc('Cleanup old releases');
