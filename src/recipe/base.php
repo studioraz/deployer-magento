@@ -16,9 +16,8 @@ foreach (glob(__DIR__ . '/../tasks/*.php') as $file) {
 }
 
 use Deployer\Host\Host;
-use Deployer\ConfigurationException;
+use Deployer\Exception\ConfigurationException;
 use function Deployer\localhost;
-use function Deployer\Support\array_is_list;
 use function Deployer\add;
 use function Deployer\desc;
 use function Deployer\run;
@@ -30,6 +29,7 @@ use function Deployer\after;
 use function Deployer\select;
 use function Deployer\task;
 use function Deployer\get;
+use function Deployer\has;
 use function Deployer\test;
 use function Deployer\on;
 use function Deployer\download;
@@ -283,6 +283,9 @@ task('deploy', [
 desc('Update cache id_prefix');
 task('magento:set_cache_prefix', function () {
     $tmpConfigFile = tempnam(sys_get_temp_dir(), 'deployer_config');
+    if ($tmpConfigFile === false) {
+        throw new \RuntimeException('Could not create a temporary file.');
+    }
     download('{{deploy_path}}/shared/{{magento_dir}}/' . ENV_CONFIG_FILE_PATH, $tmpConfigFile);
     $envConfigArray = include($tmpConfigFile);
 

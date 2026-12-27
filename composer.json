@@ -3,7 +3,7 @@
   "description": "Standalone Deployer recipes and artifact tooling for Magento 2",
   "license": "MIT",
   "require": {
-    "php": ">=8.0",
+    "php": ">=8.1",
     "deployer/deployer": "^7.3"
   },
   "autoload": {

@@ -58,6 +58,9 @@ set('artifact_excludes', [
 $createTempFile = static function (array $lines): string {
     // Create a secure tmp file on the control host
     $tmp = tempnam(sys_get_temp_dir(), 'dep_');
+    if ($tmp === false) {
+        throw new \RuntimeException('Could not create a temporary file.');
+    }
     // Write each pattern on its own line
     file_put_contents($tmp, implode(PHP_EOL, $lines) . PHP_EOL);
     return $tmp;
