@@ -1,0 +1,21 @@
+php-version = "8.3.0"
+
+[source]
+paths = ["src"]
+# Fetched by .github/workflows/mago.yml, so Mago knows Deployer's functions.
+includes = [
+  ".deps/deployer/src",
+  ".deps/deployer/recipe",
+  ".deps/deployer/contrib",
+  ".deps/console",
+]
+
+# Deployer's get() returns mixed, which makes these rules fire on nearly every use.
+[analyzer]
+ignore = [
+  "mixed-operand", "mixed-argument",
+  "mixed-assignment", "mixed-array-assignment",
+  "mixed-method-access", "invalid-iterator",
+  "invalid-type-cast",
+  "less-specific-nested-argument-type",
+]
